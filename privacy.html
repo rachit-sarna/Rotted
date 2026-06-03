@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rotted — Privacy Policy</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{--bg:#0a0a0a;--surface:#111;--border:#222;--text:#f0ede8;--muted:#666;--accent:#a3e635;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;display:flex;justify-content:center;}
+  .wrap{width:100%;max-width:680px;padding:60px 28px 80px;}
+  .back{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:48px;cursor:pointer;text-decoration:none;transition:color .2s;}
+  .back:hover{color:var(--text);}
+  .logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-1px;margin-bottom:6px;}
+  .logo span{color:var(--accent);}
+  h1{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;letter-spacing:-1.5px;margin-bottom:8px;line-height:1.1;}
+  .meta{font-size:11px;color:var(--muted);margin-bottom:48px;line-height:1.6;}
+  h2{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--accent);margin:36px 0 12px;text-transform:uppercase;letter-spacing:1px;}
+  p{font-size:12px;color:#b0aba4;line-height:1.9;margin-bottom:14px;}
+  ul{margin:0 0 14px 0;padding-left:18px;}
+  li{font-size:12px;color:#b0aba4;line-height:1.9;margin-bottom:6px;}
+  .highlight{background:rgba(163,230,53,.07);border:1px solid rgba(163,230,53,.2);border-radius:12px;padding:16px 18px;margin:20px 0;}
+  .highlight p{margin:0;color:var(--text);}
+  .contact{margin-top:48px;padding-top:28px;border-top:1px solid var(--border);}
+  .contact a{color:var(--accent);text-decoration:none;}
+  hr{border:none;border-top:1px solid var(--border);margin:8px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="rotted-app.html">← Back to Rotted</a>
+  <div class="logo">rot<span>ted</span></div>
+  <h1>Privacy Policy</h1>
+  <div class="meta">
+    Effective date: March 10, 2026 · Last updated: March 10, 2026<br>
+    Applies to: Rotted iOS App, Rotted Android App, Rotted Web App
+  </div>
+
+  <div class="highlight">
+    <p>TL;DR — We collect only what we need to run the app. We never sell your data. Your proof photos are used only to verify your submission and are not stored long-term. You can delete your account and all data at any time.</p>
+  </div>
+
+  <h2>1. Who We Are</h2>
+  <p>Rotted is an independent app built to help you reduce screen time by gamifying productivity. When we say "Rotted," "we," "us," or "our," we mean the Rotted app and its developer(s).</p>
+  <p>Contact: <strong>privacy@rotted.app</strong></p>
+
+  <h2>2. What Data We Collect</h2>
+  <p>We collect the following categories of data:</p>
+  <ul>
+    <li><strong>Account info</strong> — your name, username, and email address when you create an account.</li>
+    <li><strong>Screen time data</strong> — your daily phone usage in hours and minutes, pulled from Apple Screen Time API (iOS) or Android Digital Wellbeing API with your explicit permission. This data never leaves your device unless you choose to share it with friends inside the app.</li>
+    <li><strong>Proof photos</strong> — photos you submit to verify productive activity (gym, study, coding, hobby). These are sent to our AI verification service and are <strong>not stored</strong> after verification is complete.</li>
+    <li><strong>Daily notes</strong> — short journal entries you write. Stored locally on your device by default. Backed up to our servers only if you enable cloud sync.</li>
+    <li><strong>Streak and freshness history</strong> — your daily freshness scores and submission history, used to generate your stats and leaderboard ranking.</li>
+    <li><strong>Device info</strong> — operating system version and device type, used for debugging crashes.</li>
+  </ul>
+
+  <h2>3. How We Use Your Data</h2>
+  <ul>
+    <li>To run core app features: freshness tracking, streak counting, proof verification</li>
+    <li>To show your rank on the friends leaderboard (only visible to people you've added)</li>
+    <li>To send you optional push notifications about your apple's freshness</li>
+    <li>To improve the app based on aggregate, anonymized usage patterns</li>
+  </ul>
+  <p>We do <strong>not</strong> use your data to serve ads. We do not sell your data to third parties. Ever.</p>
+
+  <h2>4. Proof Photo Verification</h2>
+  <p>When you submit a proof photo, it is sent to an AI model (Claude by Anthropic) for verification. The photo is transmitted securely over HTTPS, analyzed, and the result (verified or not) is returned. <strong>We do not store your photos on our servers.</strong> Anthropic's data handling policies apply to the AI processing step — see <a href="https://anthropic.com/privacy" target="_blank" style="color:var(--accent)">anthropic.com/privacy</a>.</p>
+
+  <h2>5. Screen Time Access</h2>
+  <p>On iOS, we request access to Screen Time data via Apple's DeviceActivity framework (iOS 16+). On Android, we request Usage Stats permission. You can revoke this permission at any time in your device settings — the app will fall back to manual tracking mode if you do.</p>
+  <p>Your screen time data is stored locally on your device. It is only shared with the Rotted leaderboard if you explicitly enable friend visibility in Settings.</p>
+
+  <h2>6. Data Sharing</h2>
+  <p>We share your data only in these limited cases:</p>
+  <ul>
+    <li><strong>With friends you add</strong> — your freshness %, streak, and fruit are visible to mutual friends if you have Friend Visibility turned on.</li>
+    <li><strong>With Anthropic</strong> — proof photos sent for AI verification (not stored, see Section 4).</li>
+    <li><strong>With Firebase (Google)</strong> — our backend database and auth provider. Your account data and stats are stored in Firebase Firestore. See Google's privacy policy at <a href="https://policies.google.com/privacy" target="_blank" style="color:var(--accent)">policies.google.com/privacy</a>.</li>
+    <li><strong>If required by law</strong> — we will comply with valid legal requests, and will notify you where legally permitted.</li>
+  </ul>
+
+  <h2>7. Data Retention</h2>
+  <ul>
+    <li>Your account data is kept as long as your account exists.</li>
+    <li>Daily freshness history is kept for 90 days, then automatically deleted.</li>
+    <li>Proof photos are never retained beyond the verification request.</li>
+    <li>When you delete your account, all data associated with it is permanently deleted within 30 days.</li>
+  </ul>
+
+  <h2>8. Your Rights</h2>
+  <p>You have the right to:</p>
+  <ul>
+    <li>Access all data we hold about you</li>
+    <li>Correct inaccurate data</li>
+    <li>Delete your account and all associated data</li>
+    <li>Export your data in a portable format</li>
+    <li>Opt out of any non-essential data processing</li>
+  </ul>
+  <p>To exercise any of these rights, email us at <strong>privacy@rotted.app</strong> or use the "Delete Account" option in Profile → Settings.</p>
+
+  <h2>9. Children's Privacy</h2>
+  <p>Rotted is not intended for users under 13. We do not knowingly collect data from children under 13. If you believe a child has created an account, contact us immediately at privacy@rotted.app and we will delete it.</p>
+
+  <h2>10. Security</h2>
+  <p>All data transmitted between the app and our servers is encrypted using TLS. Passwords are hashed and never stored in plain text. We conduct periodic security reviews and will notify you promptly if a breach occurs that affects your data.</p>
+
+  <h2>11. Changes to This Policy</h2>
+  <p>If we make material changes to this policy, we'll notify you via in-app notification and update the "Last updated" date at the top. Continued use of the app after changes constitutes acceptance.</p>
+
+  <div class="contact">
+    <h2 style="margin-top:0">Contact</h2>
+    <p>Questions about this privacy policy? Reach us at:<br>
+    📧 <a href="mailto:privacy@rotted.app">privacy@rotted.app</a><br>
+    🌐 rotted.app/privacy</p>
+    <p style="margin-top:16px;font-size:11px;color:var(--muted);">© 2026 Rotted. All rights reserved.</p>
+  </div>
+</div>
+</body>
+</html>

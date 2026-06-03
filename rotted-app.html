@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Rotted</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0a0a0a;--surface:#111;--surface2:#1a1a1a;--border:#222;--text:#f0ede8;--muted:#555;--fresh:#4ade80;--warn:#facc15;--danger:#f87171;--accent:#a3e635;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:#050505;color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;display:flex;justify-content:center;}
+.phone{width:100%;max-width:390px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;position:relative;}
+
+/* ── SCREENS ── */
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden;}
+.screen.active{display:flex;}
+.scroll-body{flex:1;overflow-y:auto;padding-bottom:90px;-webkit-overflow-scrolling:touch;}
+
+/* ── STATUS BAR ── */
+.status-bar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 6px;font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);background:var(--bg);flex-shrink:0;}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:390px;display:flex;justify-content:space-around;align-items:center;padding:10px 20px 24px;border-top:1px solid var(--border);background:rgba(10,10,10,.97);backdrop-filter:blur(16px);z-index:50;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;transition:color .2s;padding:2px 8px;}
+.nav-item.active{color:var(--accent);}
+.nav-icon{font-size:22px;}
+.nav-icon-wrap{position:relative;display:inline-flex;}
+.notif-dot{width:7px;height:7px;background:var(--danger);border-radius:50%;position:absolute;top:-1px;right:-2px;}
+
+/* ── SHARED COMPONENTS ── */
+.page-header{padding:6px 20px 14px;display:flex;justify-content:space-between;align-items:center;}
+.logo{font-size:28px;font-weight:800;letter-spacing:-1px;}
+.logo span{color:var(--accent);}
+.page-title{font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+.streak-badge{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:13px;font-weight:700;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;margin:0 16px 14px;padding:16px 18px;}
+.section-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-family:'Space Mono',monospace;margin-bottom:10px;}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);}
+.chip.green{border-color:#4ade8044;color:#4ade80;background:rgba(74,222,128,.08);}
+.chip.red{border-color:#f8717144;color:#f87171;background:rgba(248,113,113,.08);}
+.chip.yellow{border-color:#facc1544;color:#facc15;background:rgba(250,204,21,.08);}
+.btn-primary{background:var(--accent);color:#0a0a0a;border:none;border-radius:14px;padding:14px;width:100%;font-family:'Syne',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:opacity .2s,transform .15s;}
+.btn-primary:hover{opacity:.9;}
+.btn-primary:active{transform:scale(.98);}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);border-radius:14px;padding:13px;width:100%;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-outline:hover{border-color:#444;}
+.divider{height:1px;background:var(--border);margin:4px 0;}
+
+/* ── HOME SCREEN ── */
+.screen-time-card{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;}
+.st-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;font-family:'Space Mono',monospace;}
+.st-time{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1;}
+.st-sub{font-size:11px;color:var(--muted);margin-top:3px;font-family:'Space Mono',monospace;}
+.st-bar-outer{width:80px;height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:4px;}
+.st-bar-inner{height:100%;border-radius:3px;transition:width 1s ease,background .5s ease;}
+.gauge-section{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:24px 20px 20px;display:flex;flex-direction:column;align-items:center;}
+.gauge-wrap{position:relative;width:240px;height:130px;margin-bottom:6px;}
+.gauge-wrap svg{width:100%;height:100%;}
+.gauge-center-info{position:absolute;bottom:0;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;white-space:nowrap;}
+.gauge-pct{font-size:40px;font-weight:800;letter-spacing:-2px;line-height:1;transition:color .5s;}
+.gauge-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-family:'Space Mono',monospace;}
+.apple-container{margin-top:4px;width:150px;height:162px;display:flex;align-items:center;justify-content:center;overflow:visible;}
+.apple-container svg{overflow:visible;}
+.fruit-status-row{display:flex;flex-direction:column;align-items:center;margin-top:6px;}
+.fruit-name{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-family:'Space Mono',monospace;}
+.fruit-status{font-size:12px;margin-top:3px;font-family:'Space Mono',monospace;transition:color .5s;}
+.breakdown-section{margin:0 16px 14px;}
+.hour-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;}
+.hour-block{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.hour-pip{width:100%;aspect-ratio:1;border-radius:6px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:7px;font-family:'Space Mono',monospace;color:var(--muted);transition:all .3s;}
+.hour-pip.used{border-color:transparent;}
+.hour-pip.current{box-shadow:0 0 0 2px var(--accent);}
+.hour-num{font-size:8px;color:var(--muted);font-family:'Space Mono',monospace;}
+.upload-btn{margin:0 16px 14px;background:var(--accent);color:#0a0a0a;border:none;border-radius:18px;padding:17px;width:calc(100% - 32px);font-family:'Syne',sans-serif;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,opacity .15s;}
+.upload-btn:hover{opacity:.92;}
+.upload-btn:active{transform:scale(.97);}
+.recovery-section{margin:0 16px 14px;}
+.recovery-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:8px;cursor:pointer;transition:all .2s;}
+.recovery-card:hover{border-color:var(--accent);background:rgba(163,230,53,.04);}
+.recovery-icon{font-size:24px;width:44px;height:44px;background:var(--surface2);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.recovery-info{flex:1;}
+.recovery-title{font-size:13px;font-weight:700;margin-bottom:2px;}
+.recovery-sub{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+.recovery-gain{font-size:13px;font-weight:700;font-family:'Space Mono',monospace;color:var(--fresh);}
+.unlock-bar{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:13px 16px;display:flex;align-items:center;gap:12px;}
+.unlock-info{flex:1;}
+.unlock-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Space Mono',monospace;margin-bottom:5px;}
+.unlock-progress-outer{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:4px;}
+.unlock-progress-inner{height:100%;background:var(--accent);border-radius:3px;transition:width 1s ease;}
+.unlock-days{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+.unlock-fruit{font-size:26px;filter:grayscale(.8) opacity(.4);}
+
+/* ── STATS SCREEN ── */
+.stats-hero{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;}
+.stats-hero-row{display:flex;gap:10px;}
+.stat-big{flex:1;background:var(--surface2);border-radius:14px;padding:14px 12px;text-align:center;}
+.stat-big-val{font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1;}
+.stat-big-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Space Mono',monospace;margin-top:4px;}
+.week-chart{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;}
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:80px;margin-top:12px;}
+.chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;}
+.chart-bar-bg{width:100%;background:var(--surface2);border-radius:6px;flex:1;display:flex;align-items:flex-end;overflow:hidden;}
+.chart-bar-fill{width:100%;border-radius:6px;transition:height .6s ease;}
+.chart-bar-day{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;}
+.app-breakdown{margin:0 16px 14px;}
+.app-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.app-icon-box{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.app-info{flex:1;}
+.app-name{font-size:13px;font-weight:700;margin-bottom:4px;}
+.app-bar-outer{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;}
+.app-bar-inner{height:100%;border-radius:2px;}
+.app-time{font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);white-space:nowrap;}
+.insight-card{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;display:flex;align-items:flex-start;gap:12px;}
+.insight-icon{font-size:22px;flex-shrink:0;}
+.insight-text{font-size:12px;line-height:1.6;color:var(--text);}
+.insight-text strong{color:var(--accent);}
+.screentime-notice{margin:0 16px 14px;background:rgba(163,230,53,.06);border:1px solid rgba(163,230,53,.2);border-radius:16px;padding:14px 16px;}
+.notice-title{font-size:13px;font-weight:700;margin-bottom:4px;color:var(--accent);}
+.notice-body{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;line-height:1.7;}
+.notice-steps{margin-top:8px;}
+.notice-step{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);}
+.step-num{background:var(--accent);color:#000;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;flex-shrink:0;margin-top:1px;}
+
+/* ── FRIENDS SCREEN ── */
+.friends-banner{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;}
+.friends-search{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin:0 16px 14px;}
+.friends-search input{background:none;border:none;outline:none;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;flex:1;}
+.friends-search input::placeholder{color:var(--muted);}
+.friend-row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;margin:0 16px 8px;cursor:pointer;transition:all .2s;}
+.friend-row:hover{border-color:#333;}
+.friend-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;border:2px solid var(--border);}
+.friend-info{flex:1;}
+.friend-name{font-size:14px;font-weight:700;margin-bottom:2px;}
+.friend-meta{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+.friend-apple{font-size:28px;}
+.friend-pct{font-size:12px;font-weight:700;font-family:'Space Mono',monospace;text-align:right;}
+.leaderboard-card{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;}
+.lb-header{padding:14px 16px 10px;border-bottom:1px solid var(--border);}
+.lb-title{font-size:14px;font-weight:800;margin-bottom:2px;}
+.lb-sub{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+.lb-row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);}
+.lb-row:last-child{border-bottom:none;}
+.lb-row.me{background:rgba(163,230,53,.05);}
+.lb-rank{font-size:16px;font-weight:800;width:26px;text-align:center;flex-shrink:0;}
+.lb-rank.gold{color:#facc15;}
+.lb-rank.silver{color:#94a3b8;}
+.lb-rank.bronze{color:#fb923c;}
+.lb-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.lb-info{flex:1;}
+.lb-name{font-size:13px;font-weight:700;}
+.lb-detail{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+.lb-pct{font-size:14px;font-weight:800;font-family:'Space Mono',monospace;}
+.add-friend-btn{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:11px;font-family:'Syne',sans-serif;font-weight:700;color:var(--text);cursor:pointer;transition:all .2s;white-space:nowrap;}
+.add-friend-btn:hover{border-color:var(--accent);color:var(--accent);}
+.add-friend-btn.added{color:var(--fresh);border-color:rgba(74,222,128,.3);}
+.challenge-card{margin:0 16px 14px;background:var(--surface);border:1px solid rgba(163,230,53,.2);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;}
+.challenge-icon{font-size:28px;}
+.challenge-info{flex:1;}
+.challenge-title{font-size:13px;font-weight:700;margin-bottom:3px;}
+.challenge-sub{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;line-height:1.5;}
+.challenge-join{background:var(--accent);color:#000;border:none;border-radius:10px;padding:7px 14px;font-family:'Syne',sans-serif;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;}
+
+/* ── PROFILE SCREEN ── */
+.profile-hero{margin:0 16px 14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center;}
+.profile-avatar{width:72px;height:72px;border-radius:50%;background:var(--surface2);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:12px;}
+.profile-name{font-size:20px;font-weight:800;margin-bottom:2px;}
+.profile-handle{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:12px;}
+.profile-stats-row{display:flex;gap:8px;width:100%;}
+.profile-stat{flex:1;background:var(--surface2);border-radius:12px;padding:10px 8px;text-align:center;}
+.profile-stat-val{font-size:20px;font-weight:800;line-height:1;}
+.profile-stat-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Space Mono',monospace;margin-top:3px;}
+.fruit-collection{margin:0 16px 14px;}
+.fruit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.fruit-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;position:relative;}
+.fruit-item.locked{opacity:.4;}
+.fruit-item.unlocked{border-color:rgba(163,230,53,.3);}
+.fruit-item.active{border-color:var(--accent);background:rgba(163,230,53,.06);}
+.fruit-emoji-big{font-size:28px;}
+.fruit-label{font-size:9px;font-family:'Space Mono',monospace;color:var(--muted);text-align:center;}
+.fruit-lock{position:absolute;top:5px;right:5px;font-size:10px;}
+.settings-section{margin:0 16px 14px;}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--border);cursor:pointer;transition:background .2s;}
+.settings-row:first-child{border-radius:14px 14px 0 0;}
+.settings-row:last-child{border-radius:0 0 14px 14px;border-bottom:none;}
+.settings-row:only-child{border-radius:14px;}
+.settings-row:hover{background:var(--surface2);}
+.settings-row-left{display:flex;align-items:center;gap:12px;}
+.settings-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.settings-label{font-size:13px;font-weight:700;}
+.settings-sub{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-top:1px;}
+.settings-arrow{color:var(--muted);font-size:14px;}
+.toggle{width:44px;height:24px;background:var(--surface2);border-radius:12px;position:relative;cursor:pointer;transition:background .2s;border:1px solid var(--border);}
+.toggle.on{background:var(--accent);}
+.toggle-knob{position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .2s;}
+.toggle.on .toggle-knob{transform:translateX(20px);}
+.screentime-connect{margin:0 16px 14px;background:rgba(163,230,53,.06);border:1px solid rgba(163,230,53,.25);border-radius:16px;padding:16px;}
+.connect-title{font-size:14px;font-weight:800;color:var(--accent);margin-bottom:4px;}
+.connect-body{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;line-height:1.7;margin-bottom:12px;}
+
+/* ── STATS SCREEN ── */
+.submission-row{display:flex;align-items:center;gap:10px;margin:0 16px 8px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;}
+.submission-row.missed{opacity:.55;}
+.sub-day-col{display:flex;flex-direction:column;align-items:center;width:28px;flex-shrink:0;}
+.sub-day{font-size:8px;font-weight:800;font-family:'Space Mono',monospace;color:var(--muted);letter-spacing:.5px;}
+.sub-date{font-size:8px;font-family:'Space Mono',monospace;color:var(--muted);margin-top:1px;}
+.sub-proof-img{width:44px;height:44px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.sub-info{flex:1;min-width:0;}
+.sub-title{font-size:12px;font-weight:700;margin-bottom:2px;}
+.sub-meta{font-size:10px;color:var(--fresh);font-family:'Space Mono',monospace;margin-bottom:2px;}
+.sub-note{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sub-gain{font-size:13px;font-weight:800;font-family:'Space Mono',monospace;flex-shrink:0;}
+.green-gain{color:#4ade80;}
+.insight-card{margin:0 16px 8px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;display:flex;align-items:flex-start;gap:12px;}
+.insight-icon{font-size:20px;flex-shrink:0;}
+.insight-text{font-size:12px;line-height:1.65;color:var(--text);}
+.insight-text strong{color:var(--accent);}
+.past-note{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.past-note:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.past-note-date{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+.past-note-text{font-size:11px;color:var(--text);font-family:'Space Mono',monospace;line-height:1.7;font-style:italic;}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:100;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal-sheet{background:#141414;border:1px solid #2a2a2a;border-radius:28px 28px 0 0;padding:24px 22px 40px;width:100%;max-width:390px;animation:slideUp .3s cubic-bezier(.34,1.2,.64,1);position:relative;}
+@keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-handle{width:36px;height:4px;background:#333;border-radius:2px;margin:0 auto 18px;}
+.modal-title{font-size:20px;font-weight:800;margin-bottom:3px;}
+.modal-sub{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:18px;}
+.modal-close{position:absolute;top:20px;right:20px;background:var(--surface2);border:1px solid var(--border);border-radius:50%;width:30px;height:30px;font-size:13px;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.category-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.cat-btn{background:var(--surface2);border:2px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .2s;font-family:'Syne',sans-serif;}
+.cat-btn.selected{border-color:var(--accent);background:rgba(163,230,53,.08);}
+.cat-icon{font-size:24px;}
+.cat-label{font-size:12px;font-weight:700;color:var(--text);}
+.cat-gain{font-size:10px;color:var(--accent);font-family:'Space Mono',monospace;}
+.upload-zone{border:2px dashed var(--border);border-radius:16px;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;margin-bottom:14px;position:relative;overflow:hidden;}
+.upload-zone.has-photo{border:none;padding:0;}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:0;}
+.upload-zone-icon{font-size:30px;margin-bottom:8px;}
+.upload-zone-text{font-size:13px;font-weight:700;}
+.upload-zone-hint{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-top:3px;}
+#preview-img{width:100%;height:180px;object-fit:cover;border-radius:14px;display:none;}
+.change-photo-btn{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.7);border:1px solid #444;border-radius:8px;padding:5px 10px;font-size:10px;color:var(--text);font-family:'Space Mono',monospace;cursor:pointer;z-index:2;display:none;}
+.change-photo-btn.show{display:block;}
+.modal-submit{width:100%;background:var(--accent);color:#0a0a0a;border:none;border-radius:14px;padding:15px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+.modal-submit:disabled{opacity:.35;cursor:not-allowed;}
+.ai-analyzing{display:none;text-align:center;padding:30px 0;}
+.ai-analyzing.show{display:block;}
+.ai-spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-status-text{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;}
+.ai-result{display:none;text-align:center;padding:10px 0;}
+.ai-result.show{display:block;}
+.ai-result-icon{font-size:50px;margin-bottom:8px;}
+.ai-result-title{font-size:20px;font-weight:800;margin-bottom:4px;}
+.ai-result-gain{font-size:32px;font-weight:800;color:var(--fresh);margin:10px 0 6px;}
+.ai-result-sub{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;line-height:1.6;margin-bottom:16px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--surface);border:1px solid var(--accent);color:var(--text);padding:11px 20px;border-radius:12px;font-size:13px;font-weight:700;opacity:0;z-index:200;transition:all .3s;white-space:nowrap;font-family:'Space Mono',monospace;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes sag{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+@keyframes fly{0%{transform:translate(0,0) rotate(0deg)}30%{transform:translate(7px,-5px) rotate(25deg)}60%{transform:translate(13px,1px) rotate(5deg)}100%{transform:translate(0,0) rotate(0deg)}}
+</style>
+</head>
+<body>
+<div class="phone">
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 0 — LOGIN / SIGNUP
+═════════════════════════════════════════════════ -->
+<div class="screen active" id="screen-auth">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:0;overflow:hidden;">
+    <!-- Top splash -->
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 30px 20px;position:relative;">
+      <!-- bg glow -->
+      <div style="position:absolute;top:20%;left:50%;transform:translateX(-50%);width:220px;height:220px;background:radial-gradient(circle,rgba(163,230,53,.12) 0%,transparent 70%);border-radius:50%;pointer-events:none;"></div>
+      <!-- Apple -->
+      <div id="auth-apple" style="margin-bottom:20px;animation:float 3s ease-in-out infinite;"></div>
+      <!-- Logo -->
+      <div style="font-size:42px;font-weight:800;letter-spacing:-2px;margin-bottom:8px;">rot<span style="color:var(--accent)">ted</span></div>
+      <div style="font-size:13px;color:var(--muted);font-family:'Space Mono',monospace;text-align:center;line-height:1.7;max-width:260px;">your phone usage kills your fruit.<br>keep it alive. build the habit.</div>
+    </div>
+
+    <!-- Auth card -->
+    <div style="background:#111;border:1px solid #222;border-radius:28px 28px 0 0;padding:28px 24px 44px;">
+      <!-- Tab toggle -->
+      <div style="display:flex;background:var(--surface2);border-radius:14px;padding:3px;margin-bottom:22px;">
+        <button id="tab-login"  onclick="authTab('login')"  style="flex:1;padding:10px;border:none;border-radius:11px;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;cursor:pointer;background:var(--accent);color:#000;transition:all .2s;">Sign In</button>
+        <button id="tab-signup" onclick="authTab('signup')" style="flex:1;padding:10px;border:none;border-radius:11px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:var(--muted);transition:all .2s;">Create Account</button>
+      </div>
+
+      <!-- Login fields -->
+      <div id="auth-login-fields">
+        <div style="margin-bottom:12px;">
+          <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Email</div>
+          <input id="login-email" type="email" placeholder="you@email.com" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;transition:border .2s;" onfocus="this.style.borderColor='#444'" onblur="this.style.borderColor='var(--border)'"/>
+        </div>
+        <div style="margin-bottom:20px;">
+          <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Password</div>
+          <input id="login-pass" type="password" placeholder="••••••••" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;transition:border .2s;" onfocus="this.style.borderColor='#444'" onblur="this.style.borderColor='var(--border)'"/>
+        </div>
+        <button onclick="doLogin()" style="width:100%;background:var(--accent);color:#000;border:none;border-radius:14px;padding:15px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-bottom:12px;transition:opacity .2s;">Sign In 🍎</button>
+        <div style="text-align:center;font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;cursor:pointer;" onclick="authTab('signup')">No account? <span style="color:var(--accent)">Create one →</span></div>
+      </div>
+
+      <!-- Signup fields -->
+      <div id="auth-signup-fields" style="display:none;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Name</div>
+            <input id="signup-name" type="text" placeholder="Rachit" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='#444'" onblur="this.style.borderColor='var(--border)'"/>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Username</div>
+            <input id="signup-handle" type="text" placeholder="@you" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='#444'" onblur="this.style.borderColor='var(--border)'"/>
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Email</div>
+          <input id="signup-email" type="email" placeholder="you@email.com" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='#444'" onblur="this.style.borderColor='var(--border)'"/>
+        </div>
+        <div style="margin-bottom:20px;">
+          <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Password</div>
+          <input id="signup-pass" type="password" placeholder="min 6 chars" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='#444'" onblur="this.style.borderColor='var(--border)'"/>
+        </div>
+        <button onclick="doSignup()" style="width:100%;background:var(--accent);color:#000;border:none;border-radius:14px;padding:15px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-bottom:12px;transition:opacity .2s;">Create Account 🍎</button>
+        <div style="text-align:center;font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;line-height:1.6;">By signing up you agree to our <span style="color:var(--accent);cursor:pointer;" onclick="window.open('privacy.html')">Privacy Policy</span></div>
+      </div>
+
+      <!-- Or divider -->
+      <div style="display:flex;align-items:center;gap:12px;margin:18px 0 14px;">
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;">or</div>
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+      </div>
+      <button onclick="doGuestLogin()" style="width:100%;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:14px;padding:13px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#444'" onmouseout="this.style.borderColor='var(--border)'">Continue as Guest →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 1 — HOME
+═════════════════════════════════════════════════ -->
+<div class="screen" id="screen-home">
+  <div class="status-bar"><span id="clock">9:41</span><span>⚡78%</span></div>
+  <div class="scroll-body">
+    <div class="page-header">
+      <div class="logo">rot<span>ted</span></div>
+      <div class="streak-badge">🔥<span id="streak-count">6</span> day streak</div>
+    </div>
+
+    <!-- Screen time -->
+    <div class="screen-time-card">
+      <div>
+        <div class="st-label">Today's Screen Time</div>
+        <div class="st-time" id="st-display">2h 14m</div>
+        <div class="st-sub" id="st-sub-text">—</div>
+      </div>
+      <div>
+        <div class="st-label" style="text-align:right">Goal: 8h max</div>
+        <div class="st-bar-outer"><div class="st-bar-inner" id="st-bar"></div></div>
+      </div>
+    </div>
+
+    <!-- Gauge + Apple -->
+    <div class="gauge-section">
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 240 130" fill="none">
+          <path d="M 18 120 A 102 102 0 0 1 222 120" stroke="#1e1e1e" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <path id="gauge-fill" d="M 18 120 A 102 102 0 0 1 222 120" stroke="#4ade80" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="320" stroke-dashoffset="0" style="transition:stroke-dashoffset 1.2s ease,stroke .6s ease;"/>
+        </svg>
+        <div class="gauge-center-info">
+          <div class="gauge-pct" id="gauge-pct">100%</div>
+          <div class="gauge-label">freshness</div>
+        </div>
+      </div>
+      <div class="apple-container" id="apple-container"></div>
+      <div class="fruit-status-row">
+        <div class="fruit-name">APPLE · DAY <span id="day-count">6</span></div>
+        <div class="fruit-status" id="fruit-status">✓ Perfectly fresh!</div>
+      </div>
+    </div>
+
+    <!-- Hour grid -->
+    <div class="breakdown-section">
+      <div class="section-label">Hourly Decay</div>
+      <div class="hour-grid" id="hour-grid"></div>
+    </div>
+
+    <!-- Submit proof -->
+    <button class="upload-btn" onclick="openModal()">📸 Submit proof of productivity</button>
+
+    <!-- Recovery cards -->
+    <div class="recovery-section">
+      <div class="section-label">Recover Freshness</div>
+      <div class="recovery-card" onclick="openModalWithCat('gym')">
+        <div class="recovery-icon">🏋️</div>
+        <div class="recovery-info"><div class="recovery-title">Gym Session</div><div class="recovery-sub">Photo of gym / weights</div></div>
+        <div class="recovery-gain">+10%</div>
+      </div>
+      <div class="recovery-card" onclick="openModalWithCat('study')">
+        <div class="recovery-icon">📚</div>
+        <div class="recovery-info"><div class="recovery-title">Study / Homework</div><div class="recovery-sub">Photo of notes / textbook</div></div>
+        <div class="recovery-gain">+15%</div>
+      </div>
+      <div class="recovery-card" onclick="openModalWithCat('code')">
+        <div class="recovery-icon">💻</div>
+        <div class="recovery-info"><div class="recovery-title">Coding / Work</div><div class="recovery-sub">Screenshot of your project</div></div>
+        <div class="recovery-gain">+15%</div>
+      </div>
+      <div class="recovery-card" onclick="openModalWithCat('hobby')">
+        <div class="recovery-icon">🎨</div>
+        <div class="recovery-info"><div class="recovery-title">Creative Hobby</div><div class="recovery-sub">Photo of your work</div></div>
+        <div class="recovery-gain">+10%</div>
+      </div>
+    </div>
+
+    <!-- Unlock -->
+    <div class="unlock-bar">
+      <div style="font-size:24px">🔥</div>
+      <div class="unlock-info">
+        <div class="unlock-title">Next Unlock — 7 day streak</div>
+        <div class="unlock-progress-outer"><div class="unlock-progress-inner" id="unlock-bar"></div></div>
+        <div class="unlock-days" id="unlock-days">6 / 7 days</div>
+      </div>
+      <div class="unlock-fruit">🍌</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 2 — STATS
+═════════════════════════════════════════════════ -->
+<div class="screen" id="screen-stats">
+  <div class="status-bar"><span id="clock2">9:41</span><span>⚡78%</span></div>
+  <div class="scroll-body">
+    <div class="page-header">
+      <div class="page-title">Stats</div>
+      <div class="chip">Week of Mar 3</div>
+    </div>
+
+    <!-- ── WEEKLY SUMMARY CARD ── -->
+    <div class="card" style="margin-bottom:14px;">
+      <div class="section-label" style="margin-bottom:14px">📋 Weekly Summary</div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <div class="stat-big" style="flex:1;background:var(--surface2);border-radius:14px;padding:12px;text-align:center;">
+          <div style="font-size:26px;font-weight:800;color:#4ade80;letter-spacing:-1px;">5</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Space Mono',monospace;margin-top:3px;">Submissions</div>
+        </div>
+        <div class="stat-big" style="flex:1;background:var(--surface2);border-radius:14px;padding:12px;text-align:center;">
+          <div style="font-size:26px;font-weight:800;color:#a3e635;letter-spacing:-1px;">+65%</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Space Mono',monospace;margin-top:3px;">Recovered</div>
+        </div>
+        <div class="stat-big" style="flex:1;background:var(--surface2);border-radius:14px;padding:12px;text-align:center;">
+          <div style="font-size:26px;font-weight:800;color:#facc15;letter-spacing:-1px;">4/7</div>
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Space Mono',monospace;margin-top:3px;">Days Green</div>
+        </div>
+      </div>
+      <!-- Freshness timeline — dots per day -->
+      <div style="margin-bottom:6px;">
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:8px;">Daily Freshness</div>
+        <div style="display:flex;gap:5px;align-items:flex-end;height:52px;" id="freshness-timeline"></div>
+        <div style="display:flex;gap:5px;margin-top:5px;" id="day-labels-row"></div>
+      </div>
+    </div>
+
+    <!-- ── DAILY NOTE ── -->
+    <div class="card" style="margin-bottom:14px;">
+      <div class="section-label" style="margin-bottom:10px">📝 Today's Note</div>
+      <textarea id="daily-note" placeholder="How was today? Did you stay off your phone? What did you get done?..."
+        style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);font-family:'Space Mono',monospace;font-size:11px;line-height:1.7;resize:none;height:90px;outline:none;transition:border .2s;"
+        onfocus="this.style.borderColor='#444'" onblur="this.style.borderColor='var(--border)'"
+      ></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;" id="note-saved-status">Not saved yet</div>
+        <button onclick="saveNote()" style="background:var(--accent);color:#000;border:none;border-radius:10px;padding:7px 16px;font-family:'Syne',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">Save</button>
+      </div>
+      <!-- Past notes -->
+      <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:10px;">Previous Notes</div>
+        <div class="past-note">
+          <div class="past-note-date">Sat, Mar 8 · 🍎 88%</div>
+          <div class="past-note-text">"Stayed off my phone most of the day. Hit the gym in the morning and worked on the 811 brand after. Pretty solid day."</div>
+        </div>
+        <div class="past-note">
+          <div class="past-note-date">Fri, Mar 7 · 🍏 50%</div>
+          <div class="past-note-text">"Got on YouTube for way too long after class. Need to put my phone in another room when studying."</div>
+        </div>
+        <div class="past-note">
+          <div class="past-note-date">Thu, Mar 6 · 🍎 75%</div>
+          <div class="past-note-text">"Good day. Finished my chem homework and did some DJing practice. Barely touched socials."</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── WEEKLY SUBMISSIONS ── -->
+    <div style="padding:0 18px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+      <div class="section-label" style="margin:0">This Week's Submissions</div>
+      <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;">5 of 7 days</div>
+    </div>
+
+    <div class="submission-row">
+      <div class="sub-day-col">
+        <div class="sub-day">SAT</div>
+        <div class="sub-date">Mar 8</div>
+      </div>
+      <div class="sub-proof-img" style="background:linear-gradient(135deg,#1a2e0a,#2d4a14)">🏋️</div>
+      <div class="sub-info">
+        <div class="sub-title">Gym Session</div>
+        <div class="sub-meta">Verified ✅ · +10% freshness</div>
+        <div class="sub-note">"Morning workout before class"</div>
+      </div>
+      <div class="sub-gain green-gain">+10%</div>
+    </div>
+
+    <div class="submission-row">
+      <div class="sub-day-col">
+        <div class="sub-day">FRI</div>
+        <div class="sub-date">Mar 7</div>
+      </div>
+      <div class="sub-proof-img" style="background:linear-gradient(135deg,#0d1117,#1a2340)">💻</div>
+      <div class="sub-info">
+        <div class="sub-title">Coding / Work</div>
+        <div class="sub-meta">Verified ✅ · +15% freshness</div>
+        <div class="sub-note">"Working on my MIS project"</div>
+      </div>
+      <div class="sub-gain green-gain">+15%</div>
+    </div>
+
+    <div class="submission-row">
+      <div class="sub-day-col">
+        <div class="sub-day">THU</div>
+        <div class="sub-date">Mar 6</div>
+      </div>
+      <div class="sub-proof-img" style="background:linear-gradient(135deg,#1e1a0a,#3a2e14)">📚</div>
+      <div class="sub-info">
+        <div class="sub-title">Study / Homework</div>
+        <div class="sub-meta">Verified ✅ · +15% freshness</div>
+        <div class="sub-note">"Chem homework done 💀"</div>
+      </div>
+      <div class="sub-gain green-gain">+15%</div>
+    </div>
+
+    <div class="submission-row">
+      <div class="sub-day-col">
+        <div class="sub-day">WED</div>
+        <div class="sub-date">Mar 5</div>
+      </div>
+      <div class="sub-proof-img" style="background:linear-gradient(135deg,#1a0a1a,#2e1a2e)">🎨</div>
+      <div class="sub-info">
+        <div class="sub-title">Creative Hobby</div>
+        <div class="sub-meta">Verified ✅ · +10% freshness</div>
+        <div class="sub-note">"Working on 811 designs"</div>
+      </div>
+      <div class="sub-gain green-gain">+10%</div>
+    </div>
+
+    <div class="submission-row">
+      <div class="sub-day-col">
+        <div class="sub-day">MON</div>
+        <div class="sub-date">Mar 3</div>
+      </div>
+      <div class="sub-proof-img" style="background:linear-gradient(135deg,#1a2e0a,#2d4a14)">🏋️</div>
+      <div class="sub-info">
+        <div class="sub-title">Gym Session</div>
+        <div class="sub-meta">Verified ✅ · +10% freshness</div>
+        <div class="sub-note">"Back day"</div>
+      </div>
+      <div class="sub-gain green-gain">+10%</div>
+    </div>
+
+    <!-- missed days -->
+    <div class="submission-row missed">
+      <div class="sub-day-col">
+        <div class="sub-day" style="color:var(--danger)">TUE</div>
+        <div class="sub-date">Mar 4</div>
+      </div>
+      <div class="sub-proof-img" style="background:var(--surface2);border:1px dashed #333;font-size:18px;">❌</div>
+      <div class="sub-info">
+        <div class="sub-title" style="color:var(--muted)">No submission</div>
+        <div class="sub-meta" style="color:#f8717188">No freshness recovered</div>
+        <div class="sub-note">—</div>
+      </div>
+      <div class="sub-gain" style="color:var(--muted)">+0%</div>
+    </div>
+
+    <div class="submission-row missed">
+      <div class="sub-day-col">
+        <div class="sub-day" style="color:var(--danger)">SUN</div>
+        <div class="sub-date">Mar 2</div>
+      </div>
+      <div class="sub-proof-img" style="background:var(--surface2);border:1px dashed #333;font-size:18px;">❌</div>
+      <div class="sub-info">
+        <div class="sub-title" style="color:var(--muted)">No submission</div>
+        <div class="sub-meta" style="color:#f8717188">No freshness recovered</div>
+        <div class="sub-note">—</div>
+      </div>
+      <div class="sub-gain" style="color:var(--muted)">+0%</div>
+    </div>
+
+    <!-- ── INSIGHTS ── -->
+    <div class="section-label" style="padding:0 18px;margin:6px 0 10px">✨ Insights</div>
+    <div class="insight-card">
+      <div class="insight-icon">🏆</div>
+      <div class="insight-text">You submitted <strong>5 out of 7 days</strong> this week — your best week yet. Gym and study were your top categories.</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">📅</div>
+      <div class="insight-text"><strong>Tuesday and Sunday</strong> had zero submissions. Those were also your lowest freshness days. Pattern?</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text">Your apple stayed <strong>above 75%</strong> every day you submitted a proof. The habit is working.</div>
+    </div>
+
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 3 — FRIENDS
+═════════════════════════════════════════════════ -->
+<div class="screen" id="screen-friends">
+  <div class="status-bar"><span id="clock3">9:41</span><span>⚡78%</span></div>
+  <div class="scroll-body">
+    <div class="page-header">
+      <div class="page-title">Friends</div>
+      <button class="add-friend-btn" onclick="showToast('Invite link copied! 🔗')">+ Invite</button>
+    </div>
+
+    <!-- Search -->
+    <div class="friends-search">
+      <span style="font-size:14px">🔍</span>
+      <input type="text" placeholder="Search friends..."/>
+    </div>
+
+    <!-- Weekly challenge -->
+    <div class="challenge-card">
+      <div class="challenge-icon">🏆</div>
+      <div class="challenge-info">
+        <div class="challenge-title">Weekly Challenge — Active</div>
+        <div class="challenge-sub">Who ends Sunday with the freshest apple? 5 people competing · ends in 3 days</div>
+      </div>
+      <button class="challenge-join" onclick="showToast('You\'re in! 🍎')">View</button>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="leaderboard-card">
+      <div class="lb-header">
+        <div class="lb-title">🏅 This Week's Leaderboard</div>
+        <div class="lb-sub">Ranked by avg daily freshness</div>
+      </div>
+      <div class="lb-row">
+        <div class="lb-rank gold">1</div>
+        <div class="lb-avatar" style="background:#1a2e0a">🐉</div>
+        <div class="lb-info"><div class="lb-name">jaylen_m</div><div class="lb-detail">🔥 14 day streak · 3.1h avg</div></div>
+        <div><div class="lb-pct" style="color:#4ade80">91%</div><div style="font-size:16px;text-align:center">🍎</div></div>
+      </div>
+      <div class="lb-row">
+        <div class="lb-rank silver">2</div>
+        <div class="lb-avatar" style="background:#1e1a0a">🌟</div>
+        <div class="lb-info"><div class="lb-name">sofia.r</div><div class="lb-detail">🔥 9 day streak · 3.8h avg</div></div>
+        <div><div class="lb-pct" style="color:#4ade80">83%</div><div style="font-size:16px;text-align:center">🍎</div></div>
+      </div>
+      <div class="lb-row me">
+        <div class="lb-rank bronze">3</div>
+        <div class="lb-avatar" style="background:#1a1a2e">👤</div>
+        <div class="lb-info"><div class="lb-name">you</div><div class="lb-detail">🔥 6 day streak · 4.2h avg</div></div>
+        <div><div class="lb-pct" id="lb-my-pct" style="color:#facc15">75%</div><div style="font-size:16px;text-align:center" id="lb-my-apple">🍏</div></div>
+      </div>
+      <div class="lb-row">
+        <div class="lb-rank" style="color:var(--muted)">4</div>
+        <div class="lb-avatar" style="background:#2e1a1a">🔥</div>
+        <div class="lb-info"><div class="lb-name">marcus_t</div><div class="lb-detail">🔥 4 day streak · 5.1h avg</div></div>
+        <div><div class="lb-pct" style="color:#facc15">63%</div><div style="font-size:16px;text-align:center">🍏</div></div>
+      </div>
+      <div class="lb-row">
+        <div class="lb-rank" style="color:var(--muted)">5</div>
+        <div class="lb-avatar" style="background:#2e2a1a">😅</div>
+        <div class="lb-info"><div class="lb-name">tyler.k</div><div class="lb-detail">🔥 1 day streak · 7.2h avg</div></div>
+        <div><div class="lb-pct" style="color:#f87171">13%</div><div style="font-size:16px;text-align:center">🍂</div></div>
+      </div>
+    </div>
+
+    <!-- Friends list -->
+    <div class="section-label" style="padding:0 18px;margin-bottom:10px">Your Friends</div>
+    <div class="friend-row" id="fr1">
+      <div class="friend-avatar" style="background:#1a2e0a">🐉</div>
+      <div class="friend-info">
+        <div class="friend-name">jaylen_m</div>
+        <div class="friend-meta">🔥 14 days · 3.1h avg today</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:26px">🍎</div>
+        <div class="friend-pct" style="color:#4ade80">91%</div>
+      </div>
+    </div>
+    <div class="friend-row" id="fr2">
+      <div class="friend-avatar" style="background:#1e1a0a">🌟</div>
+      <div class="friend-info">
+        <div class="friend-name">sofia.r</div>
+        <div class="friend-meta">🔥 9 days · 3.8h avg today</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:26px">🍎</div>
+        <div class="friend-pct" style="color:#4ade80">83%</div>
+      </div>
+    </div>
+    <div class="friend-row" id="fr3">
+      <div class="friend-avatar" style="background:#2e1a1a">🔥</div>
+      <div class="friend-info">
+        <div class="friend-name">marcus_t</div>
+        <div class="friend-meta">🔥 4 days · 5.1h avg today</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:26px">🍏</div>
+        <div class="friend-pct" style="color:#facc15">63%</div>
+      </div>
+    </div>
+    <div class="friend-row" id="fr4">
+      <div class="friend-avatar" style="background:#2e2a1a">😅</div>
+      <div class="friend-info">
+        <div class="friend-name">tyler.k</div>
+        <div class="friend-meta">🔥 1 day · 7.2h avg today</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:26px">🍂</div>
+        <div class="friend-pct" style="color:#f87171">13%</div>
+      </div>
+    </div>
+
+    <!-- Suggested -->
+    <div class="section-label" style="padding:0 18px;margin:14px 0 10px">Suggested</div>
+    <div class="friend-row">
+      <div class="friend-avatar" style="background:#1a1a2e">✨</div>
+      <div class="friend-info"><div class="friend-name">priya.s</div><div class="friend-meta">3 mutual friends</div></div>
+      <button class="add-friend-btn" onclick="this.textContent='Added ✓';this.classList.add('added')">+ Add</button>
+    </div>
+    <div class="friend-row">
+      <div class="friend-avatar" style="background:#2e1a2e">🎵</div>
+      <div class="friend-info"><div class="friend-name">dj_kev</div><div class="friend-meta">2 mutual friends</div></div>
+      <button class="add-friend-btn" onclick="this.textContent='Added ✓';this.classList.add('added')">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 4 — PROFILE
+═════════════════════════════════════════════════ -->
+<div class="screen" id="screen-profile">
+  <div class="status-bar"><span id="clock4">9:41</span><span>⚡78%</span></div>
+  <div class="scroll-body">
+    <div class="page-header">
+      <div class="page-title">Profile</div>
+      <div class="chip">Edit</div>
+    </div>
+
+    <!-- Hero -->
+    <div class="profile-hero">
+      <div class="profile-avatar">🧑</div>
+      <div class="profile-name" id="profile-display-name">Rachit</div>
+      <div class="profile-handle" id="profile-display-handle">@rachit · Bay Area 📍</div>
+      <div class="profile-stats-row">
+        <div class="profile-stat">
+          <div class="profile-stat-val" style="color:#4ade80">6</div>
+          <div class="profile-stat-label">Day Streak</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-val" id="profile-pct" style="color:#facc15">75%</div>
+          <div class="profile-stat-label">Today</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-val">4</div>
+          <div class="profile-stat-label">Friends</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-val">9</div>
+          <div class="profile-stat-label">Proofs</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen Time Connect -->
+    <div class="screentime-connect">
+      <div class="connect-title">📱 Screen Time — Not Connected</div>
+      <div class="connect-body">In the real app, tap below to grant Screen Time access. This is what powers your freshness % automatically — no manual input needed.</div>
+      <button class="btn-primary" onclick="showToast('Screen Time connected! ✅ (demo)')">Connect Screen Time</button>
+    </div>
+
+    <!-- Fruit collection -->
+    <div class="fruit-collection">
+      <div class="section-label" style="padding:0 2px;margin-bottom:10px">Fruit Collection</div>
+      <div class="fruit-grid">
+        <div class="fruit-item active">
+          <div class="fruit-emoji-big">🍎</div>
+          <div class="fruit-label">Apple</div>
+          <div style="font-size:8px;color:var(--accent);font-family:'Space Mono',monospace">Active</div>
+        </div>
+        <div class="fruit-item unlocked">
+          <div class="fruit-emoji-big">🍋</div>
+          <div class="fruit-label">Lemon</div>
+          <div style="font-size:8px;color:var(--muted);font-family:'Space Mono',monospace">Day 3</div>
+        </div>
+        <div class="fruit-item locked">
+          <div class="fruit-emoji-big">🍌</div>
+          <div class="fruit-label">Banana</div>
+          <div class="fruit-lock">🔒</div>
+          <div style="font-size:8px;color:var(--muted);font-family:'Space Mono',monospace">Day 7</div>
+        </div>
+        <div class="fruit-item locked">
+          <div class="fruit-emoji-big">🍓</div>
+          <div class="fruit-label">Strawberry</div>
+          <div class="fruit-lock">🔒</div>
+          <div style="font-size:8px;color:var(--muted);font-family:'Space Mono',monospace">Day 14</div>
+        </div>
+        <div class="fruit-item locked">
+          <div class="fruit-emoji-big">🍍</div>
+          <div class="fruit-label">Pineapple</div>
+          <div class="fruit-lock">🔒</div>
+          <div style="font-size:8px;color:var(--muted);font-family:'Space Mono',monospace">Day 30</div>
+        </div>
+        <div class="fruit-item locked">
+          <div class="fruit-emoji-big">🥭</div>
+          <div class="fruit-label">Mango</div>
+          <div class="fruit-lock">🔒</div>
+          <div style="font-size:8px;color:var(--muted);font-family:'Space Mono',monospace">Day 60</div>
+        </div>
+        <div class="fruit-item locked">
+          <div class="fruit-emoji-big" style="filter:grayscale(1)">🐉</div>
+          <div class="fruit-label">Dragonfruit</div>
+          <div class="fruit-lock">🔒</div>
+          <div style="font-size:8px;color:var(--muted);font-family:'Space Mono',monospace">Day 100</div>
+        </div>
+        <div class="fruit-item locked">
+          <div class="fruit-emoji-big" style="filter:grayscale(1)">✨</div>
+          <div class="fruit-label">Golden</div>
+          <div class="fruit-lock">🔒</div>
+          <div style="font-size:8px;color:var(--muted);font-family:'Space Mono',monospace">Day 365</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="settings-section">
+      <div class="section-label" style="padding:0 2px;margin-bottom:10px">Settings</div>
+      <div style="border-radius:14px;overflow:hidden;border:1px solid var(--border);">
+        <div class="settings-row" onclick="toggleSetting(this)">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:#1a2e0a">🔔</div>
+            <div><div class="settings-label">Daily Reminder</div><div class="settings-sub">Get nudged when decaying fast</div></div>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on');event.stopPropagation()"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="divider" style="margin:0 16px"></div>
+        <div class="settings-row" onclick="toggleSetting(this)">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:#2e1a0a">👀</div>
+            <div><div class="settings-label">Friend Visibility</div><div class="settings-sub">Show your freshness to friends</div></div>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on');event.stopPropagation()"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="divider" style="margin:0 16px"></div>
+        <div class="settings-row" onclick="toggleSetting(this)">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:#0a1a2e">🌙</div>
+            <div><div class="settings-label">Wind-Down Mode</div><div class="settings-sub">Pause decay after 10pm</div></div>
+          </div>
+          <div class="toggle" onclick="this.classList.toggle('on');event.stopPropagation()"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="divider" style="margin:0 16px"></div>
+        <div class="settings-row" onclick="showToast('Goal updated! 🎯')">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:#2e0a1a">🎯</div>
+            <div><div class="settings-label">Daily Goal</div><div class="settings-sub">Currently set to 8 hours max</div></div>
+          </div>
+          <div class="settings-arrow">›</div>
+        </div>
+        <div class="divider" style="margin:0 16px"></div>
+        <div class="settings-row" onclick="doLogout()">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:#2e0a0a">🚪</div>
+            <div><div class="settings-label">Log Out</div><div class="settings-sub" style="color:#f87171">Sign out of Rotted</div></div>
+          </div>
+          <div class="settings-arrow">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<!-- ── BOTTOM NAV ── -->
+<div class="bottom-nav">
+  <div class="nav-item active" id="nav-home" onclick="goTo('home')"><span class="nav-icon">🍎</span><span>Today</span></div>
+  <div class="nav-item" id="nav-stats" onclick="goTo('stats')"><span class="nav-icon">📊</span><span>Stats</span></div>
+  <div class="nav-item" id="nav-friends" onclick="goTo('friends')">
+    <div class="nav-icon-wrap"><span class="nav-icon">🏆</span><span class="notif-dot"></span></div>
+    <span>Friends</span>
+  </div>
+  <div class="nav-item" id="nav-profile" onclick="goTo('profile')"><span class="nav-icon">👤</span><span>Profile</span></div>
+</div>
+
+<!-- ── UPLOAD MODAL ── -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="step-upload">
+      <div class="modal-title">Submit Proof 📸</div>
+      <div class="modal-sub">Pick a category, then upload your photo</div>
+      <div class="category-grid">
+        <div class="cat-btn" id="cat-gym"   onclick="selectCat('gym')">  <span class="cat-icon">🏋️</span><span class="cat-label">Gym</span>   <span class="cat-gain">+10%</span></div>
+        <div class="cat-btn" id="cat-study" onclick="selectCat('study')"><span class="cat-icon">📚</span><span class="cat-label">Study</span> <span class="cat-gain">+15%</span></div>
+        <div class="cat-btn" id="cat-code"  onclick="selectCat('code')"> <span class="cat-icon">💻</span><span class="cat-label">Coding</span><span class="cat-gain">+15%</span></div>
+        <div class="cat-btn" id="cat-hobby" onclick="selectCat('hobby')"><span class="cat-icon">🎨</span><span class="cat-label">Hobby</span> <span class="cat-gain">+10%</span></div>
+      </div>
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)"/>
+        <div id="upload-placeholder" style="display:flex;flex-direction:column;align-items:center">
+          <div class="upload-zone-icon">📷</div>
+          <div class="upload-zone-text">Tap to upload photo</div>
+          <div class="upload-zone-hint">JPG, PNG, HEIC · camera or gallery</div>
+        </div>
+        <img id="preview-img" alt="Preview"/>
+        <button class="change-photo-btn" id="change-btn" onclick="changePhoto(event)">Change photo</button>
+      </div>
+      <button class="modal-submit" id="modal-submit-btn" disabled onclick="analyzePhoto()">Analyze with AI ✨</button>
+    </div>
+    <div class="ai-analyzing" id="step-analyzing">
+      <div class="ai-spinner"></div>
+      <div class="ai-status-text" id="ai-status-text">Reading your photo...</div>
+      <div style="height:40px"></div>
+    </div>
+    <div class="ai-result" id="step-result">
+      <div class="ai-result-icon"  id="result-icon">✅</div>
+      <div class="ai-result-title" id="result-title">Verified!</div>
+      <div class="ai-result-gain"  id="result-gain">+15%</div>
+      <div class="ai-result-sub"   id="result-sub">Great work. Freshness updated.</div>
+      <button class="modal-submit" onclick="closeModal()">Close 🍎</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+</div><!-- /phone -->
+
+<script>
+// ── State ─────────────────────────────────────────
+// ── localStorage helpers ──────────────────────────
+const LS = {
+  get(k, def) { try { const v = localStorage.getItem('rotted_'+k); return v !== null ? JSON.parse(v) : def; } catch { return def; } },
+  set(k, v)   { try { localStorage.setItem('rotted_'+k, JSON.stringify(v)); } catch {} },
+};
+
+function getFreshnessRaw(min) { return Math.max(0, Math.round(100 - Math.floor(min/60)*12.5)); }
+
+function checkDayReset() {
+  const today = new Date().toDateString();
+  const lastDay = LS.get('last_day', null);
+  if (lastDay !== today) {
+    // Archive yesterday's freshness
+    const hist = LS.get('freshness_history', []);
+    const yPct = getFreshnessRaw(LS.get('screen_time_minutes', 0));
+    if (lastDay) hist.push({ date: lastDay, fresh: yPct });
+    if (hist.length > 30) hist.shift();
+    LS.set('freshness_history', hist);
+    // Reset for new day
+    LS.set('last_day', today);
+    LS.set('screen_time_minutes', 0);
+  }
+}
+
+checkDayReset();
+let screenTimeMinutes = LS.get('screen_time_minutes', 0);
+let streakDays        = LS.get('streak_days', 0);
+let selectedCat  = null;
+let selectedFile = null;
+let currentScreen = 'home';
+
+const catGains = {gym:10,study:15,code:15,hobby:10};
+const catPrompts = {
+  gym:   "Look at this photo. Does it clearly show gym equipment, weightlifting, a workout, or athletic activity? Reply ONLY with valid JSON: {\"verified\":true,\"message\":\"one sentence\",\"confidence\":90}",
+  study: "Look at this photo. Does it clearly show studying — textbooks, notes, homework, or academic work? Reply ONLY with valid JSON: {\"verified\":true,\"message\":\"one sentence\",\"confidence\":90}",
+  code:  "Look at this photo. Does it clearly show programming, a code editor, terminal, or software project? Reply ONLY with valid JSON: {\"verified\":true,\"message\":\"one sentence\",\"confidence\":90}",
+  hobby: "Look at this photo. Does it clearly show a creative hobby like art, music, crafting, or hands-on project? Reply ONLY with valid JSON: {\"verified\":true,\"message\":\"one sentence\",\"confidence\":90}"
+};
+
+const hourData = [
+  {label:'0h',pct:100,color:'#4ade80'},{label:'1h',pct:88,color:'#86efac'},
+  {label:'2h',pct:75,color:'#bef264'},{label:'3h',pct:63,color:'#facc15'},
+  {label:'4h',pct:50,color:'#fb923c'},{label:'5h',pct:38,color:'#f87171'},
+  {label:'6h',pct:25,color:'#ef4444'},{label:'7h',pct:13,color:'#dc2626'},
+];
+
+// ── Navigation ─────────────────────────────────────
+function goTo(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  // Remove notif dot on friends visit
+  if(name==='friends') { const d=document.querySelector('#nav-friends .notif-dot'); if(d) d.remove(); }
+  // Sync clocks
+  updateClock();
+  currentScreen = name;
+}
+
+// ── Apple Stage Data ──────────────────────────────
+const APPLE_STAGES=[
+  {min:91,max:100,anim:'float 3s ease-in-out infinite',body:['#FF6060','#E83030','#C41A1A'],leafColor:'#22c55e',leafColor2:'#16a34a',leafDroop:0,leafOp:1,shine:0.30,dimple:true,bruises:[],patches:[],mold:[],cracks:[],wrinkle:false,sag:0,worm:false,fly:false,overlay:0},
+  {min:81,max:90,anim:'float 3.2s ease-in-out infinite',body:['#F04545','#D02525','#B01818'],leafColor:'#34d572',leafColor2:'#1ebd5a',leafDroop:0,leafOp:1,shine:0.20,dimple:true,bruises:[{cx:74,cy:56,rx:5,ry:4,op:0.3}],patches:[],mold:[],cracks:[],wrinkle:false,sag:0,worm:false,fly:false,overlay:0},
+  {min:71,max:80,anim:'float 3.4s ease-in-out infinite',body:['#E04040','#C02020','#A01616'],leafColor:'#4ade80',leafColor2:'#22c55e',leafDroop:0,leafOp:0.95,shine:0.16,dimple:true,bruises:[{cx:40,cy:84,rx:11,ry:9,op:0.70}],patches:[],mold:[],cracks:[],wrinkle:false,sag:0,worm:false,fly:false,overlay:0},
+  {min:61,max:70,anim:'float 3.6s ease-in-out infinite',body:['#C83030','#A01818','#801010'],leafColor:'#a3e635',leafColor2:'#84cc16',leafDroop:8,leafOp:0.85,shine:0.10,dimple:true,bruises:[{cx:38,cy:82,rx:13,ry:10,op:0.78},{cx:87,cy:68,rx:9,ry:7,op:0.55}],patches:[],mold:[],cracks:[],wrinkle:false,sag:0,worm:false,fly:false,overlay:0.04},
+  {min:51,max:60,anim:'float 4s ease-in-out infinite',body:['#A82020','#801414','#601010'],leafColor:'#d4a017',leafColor2:'#b8860b',leafDroop:20,leafOp:0.75,shine:0.05,dimple:false,bruises:[{cx:36,cy:82,rx:16,ry:12,op:0.88},{cx:86,cy:70,rx:12,ry:10,op:0.78},{cx:60,cy:106,rx:10,ry:7,op:0.62}],patches:[],mold:[],cracks:[],wrinkle:false,sag:0,worm:false,fly:false,overlay:0.10},
+  {min:41,max:50,anim:'sag 4s ease-in-out infinite',body:['#7A1818','#541010','#380A0A'],leafColor:'#a0522d',leafColor2:'#7c3a1a',leafDroop:38,leafOp:0.55,shine:0,dimple:false,bruises:[{cx:34,cy:82,rx:19,ry:14,op:0.92},{cx:87,cy:70,rx:15,ry:12,op:0.88},{cx:56,cy:107,rx:14,ry:9,op:0.82},{cx:80,cy:100,rx:12,ry:10,op:0.72}],patches:[{cx:38,cy:86,r:6,fill:'#a0522d',op:0.80}],mold:[],cracks:[],wrinkle:true,sag:3,worm:false,fly:false,overlay:0.16},
+  {min:31,max:40,anim:'sag 3.5s ease-in-out infinite',body:['#501010','#350808','#200505'],leafColor:'#78350f',leafColor2:'#5a2a08',leafDroop:55,leafOp:0.38,shine:0,dimple:false,bruises:[{cx:32,cy:82,rx:22,ry:16,op:1},{cx:86,cy:70,rx:18,ry:14,op:1},{cx:53,cy:107,rx:17,ry:11,op:1},{cx:80,cy:102,rx:14,ry:12,op:0.92},{cx:27,cy:100,rx:11,ry:13,op:0.85}],patches:[{cx:36,cy:86,r:7,fill:'#a0522d',op:0.88},{cx:88,cy:73,r:5,fill:'#8b6914',op:0.82}],mold:[],cracks:[{d:'M33 78 C37 85 35 93 31 97',op:0.92}],wrinkle:true,sag:6,worm:false,fly:false,overlay:0.24},
+  {min:21,max:30,anim:'sag 3s ease-in-out infinite',body:['#300808','#1E0404','#140303'],leafColor:'#451a03',leafColor2:'#2d1000',leafDroop:72,leafOp:0.22,shine:0,dimple:false,bruises:[{cx:30,cy:83,rx:25,ry:18,op:1},{cx:84,cy:70,rx:20,ry:16,op:1},{cx:50,cy:108,rx:20,ry:14,op:1},{cx:79,cy:103,rx:17,ry:15,op:1},{cx:24,cy:102,rx:14,ry:16,op:1}],patches:[{cx:34,cy:86,r:8,fill:'#a0522d',op:1},{cx:87,cy:73,r:6,fill:'#8b6914',op:1},{cx:52,cy:112,r:7,fill:'#6d4c1f',op:1},{cx:40,cy:90,r:3.5,fill:'#365314',op:0.92},{cx:85,cy:77,r:3,fill:'#3f6212',op:0.87}],mold:[{cx:42,cy:92,r:5,fill:'#4d7c20',op:0.88}],cracks:[{d:'M31 76 C35 83 33 91 29 96',op:1},{d:'M82 65 C86 73 84 81 80 85',op:1}],wrinkle:true,sag:10,worm:false,fly:true,overlay:0.38},
+  {min:11,max:20,anim:'sag 2.5s ease-in-out infinite',body:['#1C0404','#120303','#0A0101'],leafColor:'#2d1505',leafColor2:'#1c0a03',leafDroop:88,leafOp:0.10,shine:0,dimple:false,bruises:[{cx:28,cy:83,rx:27,ry:20,op:1},{cx:82,cy:70,rx:23,ry:18,op:1},{cx:48,cy:109,rx:22,ry:16,op:1},{cx:78,cy:104,rx:19,ry:17,op:1},{cx:22,cy:104,rx:16,ry:18,op:1}],patches:[{cx:32,cy:86,r:9,fill:'#8b4513',op:1},{cx:84,cy:73,r:7,fill:'#7a5c10',op:1},{cx:50,cy:113,r:8,fill:'#5a3c18',op:1},{cx:80,cy:107,r:7,fill:'#624818',op:1},{cx:38,cy:92,r:5.5,fill:'#1e3408',op:1},{cx:83,cy:78,r:4,fill:'#263808',op:1},{cx:54,cy:115,r:4,fill:'#1e3408',op:1}],mold:[{cx:44,cy:94,r:5,fill:'#4a7c20',op:0.92},{cx:78,cy:80,r:4,fill:'#3d6b18',op:0.88},{cx:54,cy:118,r:3.5,fill:'#3a6014',op:0.85}],cracks:[{d:'M29 74 C33 81 31 89 27 94',op:1},{d:'M80 63 C84 71 82 79 78 83',op:1},{d:'M47 103 C51 110 49 118 46 122',op:1},{d:'M76 97 C80 104 78 112 75 116',op:0.9}],wrinkle:true,sag:15,worm:false,fly:true,overlay:0.55},
+  {min:1,max:10,anim:'sag 2s ease-in-out infinite',body:['#120303','#0A0202','#060101'],leafColor:'#1c0a03',leafColor2:'#100602',leafDroop:104,leafOp:0.05,shine:0,dimple:false,bruises:[{cx:26,cy:83,rx:29,ry:22,op:1},{cx:80,cy:70,rx:25,ry:20,op:1},{cx:46,cy:110,rx:24,ry:18,op:1},{cx:76,cy:105,rx:21,ry:19,op:1},{cx:20,cy:105,rx:18,ry:20,op:1}],patches:[{cx:30,cy:86,r:10,fill:'#6b3410',op:1},{cx:81,cy:73,r:8,fill:'#5a4410',op:1},{cx:48,cy:114,r:9,fill:'#422c14',op:1},{cx:78,cy:108,r:8,fill:'#4c3414',op:1},{cx:36,cy:93,r:6,fill:'#182808',op:1},{cx:81,cy:79,r:5,fill:'#1e2c08',op:1}],mold:[{cx:42,cy:93,r:6,fill:'#3d6b18',op:1},{cx:76,cy:79,r:5,fill:'#2e5410',op:1},{cx:52,cy:118,r:5,fill:'#3a6014',op:1},{cx:60,cy:88,r:3.5,fill:'#4a7c20',op:0.9}],cracks:[{d:'M27 72 C31 79 29 87 25 92',op:1},{d:'M78 61 C82 69 80 77 76 81',op:1},{d:'M45 101 C49 108 47 116 44 120',op:1},{d:'M74 95 C78 102 76 110 73 114',op:1}],wrinkle:true,sag:18,worm:true,fly:false,overlay:0.67},
+  {min:0,max:0,anim:'none',body:['#0A0101','#060101','#030000'],leafColor:'#100502',leafColor2:'#080300',leafDroop:118,leafOp:0.02,shine:0,dimple:false,bruises:[{cx:24,cy:84,rx:31,ry:24,op:1},{cx:79,cy:71,rx:27,ry:22,op:1},{cx:44,cy:112,rx:26,ry:20,op:1},{cx:74,cy:107,rx:23,ry:21,op:1},{cx:18,cy:107,rx:20,ry:22,op:1}],patches:[{cx:28,cy:86,r:11,fill:'#4a2408',op:1},{cx:79,cy:73,r:9,fill:'#3c2e08',op:1},{cx:46,cy:115,r:10,fill:'#2c1c0c',op:1},{cx:76,cy:109,r:9,fill:'#342410',op:1},{cx:34,cy:94,r:7,fill:'#101c06',op:1},{cx:79,cy:80,r:6,fill:'#141e06',op:1}],mold:[{cx:40,cy:92,r:7,fill:'#2e5410',op:1},{cx:74,cy:78,r:5.5,fill:'#224010',op:1},{cx:50,cy:119,r:6,fill:'#284810',op:1},{cx:58,cy:87,r:4.5,fill:'#3a6414',op:1},{cx:84,cy:94,r:4,fill:'#2e5010',op:1}],cracks:[{d:'M25 70 C29 77 27 85 23 90',op:1},{d:'M77 59 C81 67 79 75 75 79',op:1},{d:'M43 99 C47 106 45 114 42 118',op:1},{d:'M72 93 C76 100 74 108 71 112',op:1},{d:'M55 72 C59 80 57 86 53 90',op:0.9}],wrinkle:true,sag:22,worm:true,fly:true,overlay:0.80},
+];
+
+function getStage(pct){if(pct===0)return APPLE_STAGES[APPLE_STAGES.length-1];return APPLE_STAGES.find(s=>pct>=s.min&&pct<=s.max)||APPLE_STAGES[0];}
+
+let appleUID=0,lastStageIdx=-1;
+function buildAppleSVG(s){
+  const id='ag'+(appleUID++),sg=s.sag;
+  const bp=`M65 28 C38 28 16 ${50+sg*0.4} 16 ${78+sg*0.6} C16 ${110+sg} 38 ${130+sg} 65 ${130+sg} C92 ${130+sg} 114 ${110+sg} 114 ${78+sg*0.6} C114 ${50+sg*0.4} 92 28 65 28Z`;
+  const leaf=s.leafOp>0.01?`<g transform="rotate(${s.leafDroop},65,22)"><path d="M64 17 C75 4 96 7 93 21 C81 18 70 20 64 17Z" fill="${s.leafColor}" stroke="${s.leafColor2}" stroke-width="0.8"/><path d="M64 21 C53 4 34 9 37 25 C49 22 60 24 64 21Z" fill="${s.leafColor2}" opacity="0.92"/><line x1="64" y1="17" x2="76" y2="10" stroke="${s.leafColor2}" stroke-width="1" opacity="0.55"/><line x1="64" y1="19" x2="52" y2="11" stroke="${s.leafColor}" stroke-width="0.8" opacity="0.45"/></g>`:'';
+  const bruises=s.bruises.map(b=>`<ellipse cx="${b.cx}" cy="${b.cy+sg*0.45}" rx="${b.rx}" ry="${b.ry}" fill="#3a0e06" opacity="${b.op}"/>`).join('');
+  const patches=s.patches.map(p=>`<circle cx="${p.cx}" cy="${p.cy+sg*0.3}" r="${p.r}" fill="${p.fill}" opacity="${p.op}"/>`).join('');
+  const mold=s.mold.map(m=>{const mx=m.cx,my=m.cy+sg*0.2,mr=m.r;return`<circle cx="${mx}" cy="${my}" r="${mr}" fill="${m.fill}" opacity="${m.op}"/><circle cx="${mx+mr*0.6}" cy="${my-mr*0.5}" r="${mr*0.65}" fill="${m.fill}" opacity="${m.op*0.8}"/><circle cx="${mx-mr*0.55}" cy="${my-mr*0.45}" r="${mr*0.55}" fill="${m.fill}" opacity="${m.op*0.75}"/>`;}).join('');
+  const cracks=s.cracks.map(c=>`<path d="${c.d}" stroke="#060100" stroke-width="2.8" stroke-linecap="round" fill="none" opacity="${c.op}"/>`).join('');
+  const wrinkle=s.wrinkle?`<path d="M28 ${90+sg*0.45} Q36 ${87+sg*0.45} 40 ${93+sg*0.45}" stroke="#1a0505" stroke-width="1.4" fill="none" opacity="0.5" stroke-linecap="round"/>`:'' ;
+  const shine=s.shine>0?`<ellipse cx="45" cy="56" rx="11" ry="15" fill="rgba(255,255,255,${s.shine})" transform="rotate(-22 45 56)"/><ellipse cx="78" cy="44" rx="6" ry="8" fill="rgba(255,255,255,${s.shine*0.5})" transform="rotate(-15 78 44)"/>`:'' ;
+  const dimple=s.dimple?`<path d="M53 32 C58 24 72 24 77 32" fill="none" stroke="#b01818" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>`:'' ;
+  const worm=s.worm?`<circle cx="65" cy="${72+sg*0.35}" r="10" fill="#080100"/><ellipse cx="65" cy="${72+sg*0.35}" rx="12" ry="9" fill="#180e04"/><path d="M65 ${72+sg*0.35} C72 ${65+sg*0.35} 80 ${67+sg*0.35} 78 ${75+sg*0.35} C76 ${82+sg*0.35} 66 ${79+sg*0.35} 65 ${87+sg*0.35} C64 ${92+sg*0.35} 70 ${95+sg*0.35} 68 ${101+sg*0.35}" stroke="#84cc16" stroke-width="4.5" stroke-linecap="round" fill="none"/><circle cx="76" cy="${64+sg*0.35}" r="3" fill="#1a2e05"/><circle cx="78" cy="${63+sg*0.35}" r="1.2" fill="#a3e635"/>`:'' ;
+  const fly=s.fly?`<g style="animation:fly 1.8s ease-in-out infinite;transform-origin:90px ${55+sg*0.2}px"><ellipse cx="90" cy="${55+sg*0.2}" rx="3" ry="2.5" fill="#111"/><ellipse cx="86" cy="${53+sg*0.2}" rx="5.5" ry="2.5" fill="rgba(210,230,255,0.38)" transform="rotate(-18 86 ${53+sg*0.2})"/><ellipse cx="94" cy="${53+sg*0.2}" rx="4.5" ry="2" fill="rgba(210,230,255,0.33)" transform="rotate(20 94 ${53+sg*0.2})"/></g>`:'' ;
+  return`<svg viewBox="0 0 130 155" xmlns="http://www.w3.org/2000/svg" width="140" height="155" style="animation:${s.anim};overflow:visible;"><defs><radialGradient id="${id}" cx="36%" cy="30%" r="70%"><stop offset="0%" stop-color="${s.body[0]}"/><stop offset="55%" stop-color="${s.body[1]}"/><stop offset="100%" stop-color="${s.body[2]}"/></radialGradient></defs><path d="M65 24 L62 11 C61 5 68 2 71 8" stroke="#7c4a1e" stroke-width="3.2" stroke-linecap="round" fill="none"/>${leaf}<path d="${bp}" fill="url(#${id})" stroke="${s.body[2]}" stroke-width="1.5"/>${dimple}${bruises}${patches}${mold}${shine}${wrinkle}${cracks}${worm}${fly}<path d="${bp}" fill="#000" opacity="${s.overlay}"/></svg>`;
+}
+
+function renderApple(pct){
+  const stage=getStage(pct);
+  const idx=APPLE_STAGES.indexOf(stage);
+  if(idx!==lastStageIdx){document.getElementById('apple-container').innerHTML=buildAppleSVG(stage);lastStageIdx=idx;}
+}
+
+// ── Freshness helpers ─────────────────────────────
+function getFreshness(min){return Math.max(0,Math.round(100-Math.floor(min/60)*12.5));}
+function getColor(p){return p>66?'#4ade80':p>33?'#facc15':'#ef4444';}
+function getFruitStatus(p){
+  if(p===100)return'✓ Perfectly fresh!';if(p>=88)return'✓ Looking great!';if(p>=75)return'✓ Still fresh';
+  if(p>=63)return'⚠️ A little soft...';if(p>=50)return'⚠️ Getting mushy';if(p>=38)return'⚠️ Mold setting in!';
+  if(p>=25)return'🍂 Seriously rotting!';if(p>=13)return'💀 Almost gone!';return'🪱 Fully rotten!';
+}
+
+// ── Week chart ─────────────────────────────────────
+function buildWeekChart(){
+  const days=[
+    {d:'Mon',hrs:2.2,fresh:75},{d:'Tue',hrs:3.5,fresh:63},{d:'Wed',hrs:1.8,fresh:88},
+    {d:'Thu',hrs:4.1,fresh:50},{d:'Fri',hrs:6.7,fresh:13},{d:'Sat',hrs:3.2,fresh:63},{d:'Sun',hrs:2.3,fresh:75},
+  ];
+  const chart=document.getElementById('week-chart');
+  if(!chart)return;
+  chart.innerHTML='';
+  const maxH=8;
+  days.forEach((d,i)=>{
+    const wrap=document.createElement('div'); wrap.className='chart-bar-wrap';
+    const today=i===6;
+    const color=d.fresh>66?'#4ade80':d.fresh>33?'#facc15':'#ef4444';
+    const pct=Math.round((d.hrs/maxH)*100);
+    wrap.innerHTML=`
+      <div class="chart-bar-bg">
+        <div class="chart-bar-fill" style="height:${pct}%;background:${color};border-radius:6px;${today?'box-shadow:0 0 8px '+color+'66':''}"></div>
+      </div>
+      <div class="chart-bar-day" style="color:${today?'var(--accent)':'var(--muted)'};font-weight:${today?700:400}">${d.d}</div>`;
+    chart.appendChild(wrap);
+  });
+}
+
+// ── Render ─────────────────────────────────────────
+function render(){
+  const pct=getFreshness(screenTimeMinutes);
+  // Gauge
+  const fill=document.getElementById('gauge-fill');
+  fill.style.strokeDashoffset=320-(pct/100)*320;
+  const color=getColor(pct);
+  fill.style.stroke=color;
+  const el=document.getElementById('gauge-pct');
+  el.textContent=pct+'%'; el.style.color=color;
+  const st=document.getElementById('fruit-status');
+  st.textContent=getFruitStatus(pct); st.style.color=color;
+  renderApple(pct);
+  // Screen time
+  const h=Math.floor(screenTimeMinutes/60),m=screenTimeMinutes%60;
+  document.getElementById('st-display').textContent=`${h}h ${m}m`;
+  const pctUsed=Math.min(100,(screenTimeMinutes/480)*100);
+  const bar=document.getElementById('st-bar');
+  bar.style.width=pctUsed+'%'; bar.style.background=getColor(100-pctUsed);
+  const rem=480-screenTimeMinutes,rh=Math.floor(rem/60),rm=rem%60;
+  document.getElementById('st-sub-text').textContent=rem>0?`${rh>0?rh+'h ':''}${rm}m until 0% freshness`:'⚠️ Freshness at zero!';
+  // Hour grid
+  const grid=document.getElementById('hour-grid'); grid.innerHTML='';
+  const cur=Math.floor(screenTimeMinutes/60);
+  hourData.forEach((hd,i)=>{
+    const block=document.createElement('div'); block.className='hour-block';
+    const pip=document.createElement('div');   pip.className='hour-pip';
+    if(i<cur){pip.classList.add('used');pip.style.cssText=`background:${hd.color}22;border-color:${hd.color}44;color:${hd.color}`;}
+    if(i===cur){pip.classList.add('current');pip.style.cssText=`background:${hd.color}33;color:${hd.color}`;}
+    pip.textContent=hd.pct+'%';
+    const num=document.createElement('div'); num.className='hour-num'; num.textContent=hd.label;
+    block.append(pip,num); grid.appendChild(block);
+  });
+  // Unlock
+  const next=streakDays<7?7:streakDays<14?14:streakDays<30?30:100;
+  document.getElementById('unlock-bar').style.width=Math.min(100,(streakDays/next)*100)+'%';
+  document.getElementById('unlock-days').textContent=`${streakDays} / ${next} days — ${next-streakDays} to go!`;
+  document.getElementById('streak-count').textContent=streakDays;
+  LS.set('streak_days', streakDays);
+  // Sync profile & leaderboard
+  const profilePct=document.getElementById('profile-pct');
+  if(profilePct){profilePct.textContent=pct+'%';profilePct.style.color=color;}
+  const lbPct=document.getElementById('lb-my-pct');
+  if(lbPct){lbPct.textContent=pct+'%';lbPct.style.color=color;}
+}
+
+function recover(amount){
+  const pct=getFreshness(screenTimeMinutes);
+  const newPct=Math.min(100,pct+amount);
+  screenTimeMinutes=Math.max(0,Math.floor((100-newPct)*480/100));
+  LS.set('screen_time_minutes', screenTimeMinutes);
+  // Save submission to history
+  const subs = LS.get('submissions', []);
+  const cats = {gym:'Gym Session',study:'Study / Homework',code:'Coding / Work',hobby:'Creative Hobby'};
+  const icons = {gym:'🏋️',study:'📚',code:'💻',hobby:'🎨'};
+  subs.unshift({ date: new Date().toDateString(), cat: selectedCat||'hobby', title: cats[selectedCat]||'Productivity', icon: icons[selectedCat]||'✅', gain: amount, note: '' });
+  if(subs.length>50) subs.pop();
+  LS.set('submissions', subs);
+  render(); showToast(`+${amount}% freshness recovered! 🍎`);
+}
+
+// ── Clock ─────────────────────────────────────────
+function updateClock(){
+  const now=new Date();
+  const t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  ['clock','clock2','clock3','clock4'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=t;});
+}
+setInterval(updateClock,1000); updateClock();
+// 1 real minute = 60,000ms — ticks at real pace
+setInterval(()=>{
+  checkDayReset();
+  screenTimeMinutes=Math.min(480,screenTimeMinutes+1);
+  LS.set('screen_time_minutes', screenTimeMinutes);
+  render();
+},60000);
+
+// ── Toast ─────────────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── Modal ─────────────────────────────────────────
+function openModal(){selectedCat=null;selectedFile=null;resetUploadZone();document.getElementById('modal-overlay').classList.add('open');showStep('upload');}
+function openModalWithCat(cat){openModal();setTimeout(()=>selectCat(cat),80);}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+function handleOverlayClick(e){if(e.target.id==='modal-overlay')closeModal();}
+function showStep(s){
+  document.getElementById('step-upload').style.display=s==='upload'?'block':'none';
+  document.getElementById('step-analyzing').className='ai-analyzing'+(s==='analyzing'?' show':'');
+  document.getElementById('step-result').className='ai-result'+(s==='result'?' show':'');
+}
+function selectCat(cat){selectedCat=cat;['gym','study','code','hobby'].forEach(c=>document.getElementById('cat-'+c).classList.toggle('selected',c===cat));checkReady();}
+function checkReady(){document.getElementById('modal-submit-btn').disabled=!(selectedCat&&selectedFile);}
+function resetUploadZone(){
+  selectedFile=null;
+  document.getElementById('preview-img').style.display='none';
+  document.getElementById('upload-placeholder').style.display='flex';
+  document.getElementById('upload-zone').classList.remove('has-photo');
+  document.getElementById('change-btn').classList.remove('show');
+  document.getElementById('file-input').value='';
+  ['gym','study','code','hobby'].forEach(c=>document.getElementById('cat-'+c).classList.remove('selected'));
+  checkReady();
+}
+function handleFileSelect(e){
+  const file=e.target.files[0];if(!file)return;
+  selectedFile=file;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=document.getElementById('preview-img');
+    img.src=ev.target.result;img.style.display='block';
+    document.getElementById('upload-placeholder').style.display='none';
+    document.getElementById('upload-zone').classList.add('has-photo');
+    document.getElementById('change-btn').classList.add('show');
+  };
+  reader.readAsDataURL(file);checkReady();
+}
+function changePhoto(e){e.preventDefault();e.stopPropagation();document.getElementById('file-input').click();}
+
+async function analyzePhoto(){
+  if(!selectedCat||!selectedFile)return;
+  showStep('analyzing');
+  const msgs=['Reading your photo...','Checking for productivity...','Verifying with AI...','Almost done...'];
+  let si=0;
+  const iv=setInterval(()=>{si=(si+1)%msgs.length;document.getElementById('ai-status-text').textContent=msgs[si];},900);
+  try{
+    const base64=await fileToBase64(selectedFile);
+    const mt=selectedFile.type||'image/jpeg';
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:mt,data:base64}},
+        {type:'text',text:catPrompts[selectedCat]}
+      ]}]})});
+    clearInterval(iv);
+    const data=await res.json();
+    const raw=(data.content||[]).map(i=>i.text||'').join('');
+    let result;try{result=JSON.parse(raw.replace(/```json|```/g,'').trim());}catch{result={verified:false,message:'Could not parse response.',confidence:0};}
+    const gain=catGains[selectedCat];
+    if(result.verified){
+      document.getElementById('result-icon').textContent='✅';
+      document.getElementById('result-title').textContent='Verified!';
+      document.getElementById('result-gain').textContent=`+${gain}%`;
+      document.getElementById('result-gain').style.color='#4ade80';
+      document.getElementById('result-sub').textContent=(result.message||'Great work!')+` · ${result.confidence||90}% confidence`;
+      recover(gain);
+    }else{
+      document.getElementById('result-icon').textContent='❌';
+      document.getElementById('result-title').textContent='Not Verified';
+      document.getElementById('result-gain').textContent='+0%';
+      document.getElementById('result-gain').style.color='#f87171';
+      document.getElementById('result-sub').textContent=result.message||"Couldn't verify. Try a clearer photo!";
+    }
+    showStep('result');
+  }catch(err){
+    clearInterval(iv);
+    document.getElementById('result-icon').textContent='⚠️';
+    document.getElementById('result-title').textContent='Connection Error';
+    document.getElementById('result-gain').textContent='+0%';
+    document.getElementById('result-gain').style.color='#f87171';
+    document.getElementById('result-sub').textContent='Could not reach AI. Check connection.';
+    showStep('result');
+  }
+}
+function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file);});}
+
+// ── Freshness Timeline ────────────────────────────
+function buildFreshnessTimeline(){
+  const days=[
+    {d:'Sun',fresh:0,sub:false},{d:'Mon',fresh:75,sub:true},{d:'Tue',fresh:38,sub:false},
+    {d:'Wed',fresh:88,sub:true},{d:'Thu',fresh:75,sub:true},{d:'Fri',fresh:50,sub:true},{d:'Sat',fresh:88,sub:true},
+  ];
+  const tl=document.getElementById('freshness-timeline');
+  const dl=document.getElementById('day-labels-row');
+  if(!tl||!dl)return;
+  tl.innerHTML=''; dl.innerHTML='';
+  days.forEach((d,i)=>{
+    const color=d.fresh>66?'#4ade80':d.fresh>33?'#facc15':'#ef4444';
+    const isToday=i===6;
+    const barH=Math.max(4,Math.round((d.fresh/100)*48));
+    const wrap=document.createElement('div');
+    wrap.style.cssText='flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:52px;';
+    wrap.innerHTML=`<div style="width:100%;height:${barH}px;background:${d.fresh?color:'var(--surface2)'};border-radius:5px 5px 3px 3px;${isToday?'box-shadow:0 0 10px '+color+'55':''}${!d.sub?';opacity:.35':''}"></div>`;
+    tl.appendChild(wrap);
+    const label=document.createElement('div');
+    label.style.cssText=`flex:1;text-align:center;font-size:9px;font-family:'Space Mono',monospace;color:${isToday?'var(--accent)':'var(--muted)'};font-weight:${isToday?700:400};`;
+    label.textContent=d.d;
+    dl.appendChild(label);
+  });
+}
+
+// ── Save Note ─────────────────────────────────────
+function saveNote(){
+  const note=document.getElementById('daily-note').value.trim();
+  if(!note){showToast('Write something first ✏️');return;}
+  const today=new Date().toDateString();
+  LS.set('note_'+today, note);
+  const status=document.getElementById('note-saved-status');
+  status.textContent='Saved ✓'; status.style.color='var(--fresh)';
+  setTimeout(()=>{status.textContent='Saved today';status.style.color='var(--muted)';},2000);
+  showToast('Daily note saved 📝');
+}
+
+
+// ── Auth ──────────────────────────────────────────
+function authTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('auth-login-fields').style.display  = isLogin ? 'block' : 'none';
+  document.getElementById('auth-signup-fields').style.display = isLogin ? 'none'  : 'block';
+  const tl = document.getElementById('tab-login');
+  const ts = document.getElementById('tab-signup');
+  tl.style.background = isLogin ? 'var(--accent)' : 'transparent';
+  tl.style.color      = isLogin ? '#000' : 'var(--muted)';
+  ts.style.background = isLogin ? 'transparent' : 'var(--accent)';
+  ts.style.color      = isLogin ? 'var(--muted)' : '#000';
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  if (!email || !pass) { showToast('Fill in all fields ✏️'); return; }
+  // In real app: Firebase Auth signInWithEmailAndPassword()
+  const saved = LS.get('user_' + email, null);
+  if (!saved) { showToast('No account found. Sign up! 👆'); return; }
+  if (saved.pass !== pass) { showToast('Wrong password ❌'); return; }
+  LS.set('logged_in_user', saved);
+  enterApp(saved);
+}
+
+function doSignup() {
+  const name   = document.getElementById('signup-name').value.trim();
+  const handle = document.getElementById('signup-handle').value.trim().replace('@','');
+  const email  = document.getElementById('signup-email').value.trim();
+  const pass   = document.getElementById('signup-pass').value;
+  if (!name || !handle || !email || !pass) { showToast('Fill in all fields ✏️'); return; }
+  if (pass.length < 6) { showToast('Password needs 6+ chars'); return; }
+  const user = { name, handle, email, pass };
+  LS.set('user_' + email, user);
+  LS.set('logged_in_user', user);
+  streakDays = 0; LS.set('streak_days', 0);
+  screenTimeMinutes = 0; LS.set('screen_time_minutes', 0);
+  enterApp(user);
+}
+
+function doGuestLogin() {
+  const user = { name: 'Guest', handle: 'guest', email: '', pass: '' };
+  LS.set('logged_in_user', user);
+  enterApp(user);
+}
+
+function enterApp(user) {
+  // Update profile name/handle
+  const pname = document.getElementById('profile-display-name');
+  const phandle = document.getElementById('profile-display-handle');
+  if (pname)   pname.textContent   = user.name;
+  if (phandle) phandle.textContent = '@' + user.handle + ' · Bay Area 📍';
+  // Hide auth, show home
+  document.getElementById('screen-auth').classList.remove('active');
+  document.getElementById('screen-home').classList.add('active');
+  document.getElementById('nav-home').classList.add('active');
+  render();
+}
+
+function doLogout() {
+  LS.set('logged_in_user', null);
+  // Hide all screens, show auth
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-auth').classList.add('active');
+  showToast('Logged out 👋');
+}
+
+// Auto-login if already logged in
+(function() {
+  // Build auth apple
+  const authApple = document.getElementById('auth-apple');
+  if (authApple) authApple.innerHTML = buildAppleSVG(getStage(88));
+  // Check session
+  const user = LS.get('logged_in_user', null);
+  if (user && user.name) { enterApp(user); }
+})();
+
+// ── Init ─────────────────────────────────────────
+// Load saved daily note
+(function(){
+  const today=new Date().toDateString();
+  const note=LS.get('note_'+today,'');
+  const el=document.getElementById('daily-note');
+  if(el&&note){el.value=note;document.getElementById('note-saved-status').textContent='Saved today';}
+})();
+buildFreshnessTimeline();
+render();
+</script>
+</body>
+</html>
